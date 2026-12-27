@@ -143,7 +143,7 @@ impl ButtonStyle for Soft {
     fn paint(&self, ui: &egui::Ui, button: &ButtonConfiguration<'_>) {
         let palette = &self.palette;
         let (fill, ink) = if button.state.selected {
-            (palette.accent.gamma_multiply(0.18), palette.accent)
+            palette.filter_active()
         } else if button.state.hovered {
             (palette.surface_hover, palette.text)
         } else {

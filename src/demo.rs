@@ -29868,7 +29868,7 @@ mod tests {
                     })
                     .expect("the field publishes its text's place");
                 if text.is_empty() {
-                    let (_, _, hint) = painted_ink(&shapes, "Search")
+                    let (_, _, hint) = painted_ink(&shapes, "Search or start a new chat")
                         .into_iter()
                         .find(|(_, _, rect)| pill.contains(rect.center()))
                         .expect("the hint is painted in the field");
@@ -30206,22 +30206,22 @@ mod tests {
                         disc.y
                     );
                     assert!(
-                        (footer.center().y - detail.center().y).abs() <= 0.5,
-                        "{}: the time sits on the detail's line",
-                        message.id
-                    );
-                    assert!(
-                        footer.left() >= detail.right() + 8.0,
-                        "{}: the time follows the detail",
+                        footer.top() >= detail.bottom(),
+                        "{}: the time sits on the bottom row below the detail",
                         message.id
                     );
                 }
                 None => {
                     assert!(footer.top() >= title.bottom(), "{}", message.id);
-                    let block = (title.top() + footer.bottom()) / 2.0;
+                    let detail = painted_ink(&shapes, "Click to call back")
+                        .into_iter()
+                        .map(|(_, _, rect)| rect)
+                        .find(inside)
+                        .expect("missed calls show Click to call back");
+                    let block = (title.top() + detail.bottom()) / 2.0;
                     assert!(
                         (disc.y - block).abs() <= 1.0,
-                        "{}: the disc centres on {}, title and time on {block}",
+                        "{}: the disc centres on {}, title and detail on {block}",
                         message.id,
                         disc.y
                     );
@@ -34461,21 +34461,21 @@ mod rail_tests {
                 settings
             };
             assert!(
-                (below.top() - starred.bottom() - 8.0).abs() < 0.5,
+                (below.top() - starred.bottom() - 10.0).abs() < 0.5,
                 "{macos}: Starred directly above the next bottom button: {starred:?} {below:?}"
             );
             assert!(
                 starred.top() > top[1].bottom() + 100.0,
                 "{macos}: at the foot"
             );
-            assert_eq!(starred.size(), egui::vec2(36.0, 36.0));
+            assert_eq!(starred.size(), egui::vec2(40.0, 40.0));
             assert!(
-                (me.top() - settings.bottom() - 8.0).abs() < 0.5
-                    && (rail.bottom() - me.bottom() - 8.0).abs() < 0.5,
-                "{macos}: Settings, our avatar and the edge 8 points apart: {settings:?} {me:?}"
+                (me.top() - settings.bottom() - 10.0).abs() < 0.5
+                    && (rail.bottom() - me.bottom() - 10.0).abs() < 0.5,
+                "{macos}: Settings, our avatar and the edge 10 points apart: {settings:?} {me:?}"
             );
-            assert_eq!(settings.size(), egui::vec2(36.0, 36.0));
-            assert_eq!(me.size(), egui::vec2(32.0, 32.0));
+            assert_eq!(settings.size(), egui::vec2(40.0, 40.0));
+            assert_eq!(me.size(), egui::vec2(34.0, 34.0));
             // A Mac lays out its own way whichever the preview says.
             if crate::theme::macos_chrome(&ctx) {
                 // Below the title bar the lights share with the headers
@@ -34926,7 +34926,7 @@ mod rail_tests {
         let (all, missed) = (chip(&ctx, CallFilter::All), chip(&ctx, CallFilter::Missed));
         let search = stop_rect(&ctx, Stop::Search).expect("the search field");
         assert!(all.top() >= search.bottom() && all.right() <= missed.left());
-        assert_eq!(all.height(), 28.0, "the chat list's chip");
+        assert_eq!(all.height(), 32.0, "the chat list's chip");
         assert_eq!(stop_rect(&ctx, Stop::All), Some(all));
         assert_eq!(stop_rect(&ctx, Stop::Missed), Some(missed));
         let rows: Vec<(Message, bool)> = calls::rows(&app.call_log)
@@ -35055,18 +35055,15 @@ mod rail_tests {
         assert!(!app.show_archived && Destination::Chats.lit(&app));
     }
 
-    /// The rail is one shade darker than the list in every palette, light,
-    /// dark and the Messages theme's.
+    /// The rail is distinct from the chat list in every palette, matching
+    /// WhatsApp Desktop's `#1d1f1f` dark rail and `#f7f5f3` light rail.
     #[test]
     fn the_rail_is_a_shade_darker_than_the_list() {
-        let luma = |color: egui::Color32| {
-            u32::from(color.r()) + u32::from(color.g()) + u32::from(color.b())
-        };
         for palette in [
             crate::theme::Palette::light(),
             crate::theme::Palette::dark(),
         ] {
-            assert!(luma(palette.rail()) < luma(palette.sidebar()));
+            assert_ne!(palette.rail(), palette.sidebar());
             assert!(palette.rail().a() >= palette.sidebar().a());
         }
     }

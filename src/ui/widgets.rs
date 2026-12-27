@@ -531,8 +531,17 @@ pub fn ticks_in(ui: &Ui, palette: &Palette, rect: Rect, status: Delivery, plain:
     let square = Rect::from_center_size(rect.center(), Vec2::splat(rect.height()));
     // Ticks are a mark, not a direction: a mirrored row moves them but keeps
     // them facing as they do on a phone.
-    super::mirror::unit(ui, || {
-        paint::message_status(ui.painter(), square, mark, color)
+    super::mirror::unit(ui, || match status {
+        Delivery::Pending => {
+            theme::paint_icon(ui, Icon::Clock, square, square.height() * 0.92, color);
+        }
+        Delivery::Sent => {
+            theme::paint_icon(ui, Icon::Check, square, square.height() * 1.05, color);
+        }
+        Delivery::Delivered | Delivery::Read | Delivery::Played => {
+            theme::paint_icon(ui, Icon::CheckCheck, square, square.height() * 1.12, color);
+        }
+        _ => paint::message_status(ui.painter(), square, mark, color),
     });
 }
 
@@ -1165,17 +1174,31 @@ pub fn menu_separator(ui: &mut Ui, palette: &Palette) {
     );
 }
 
-/// Shows `frame` raised like a message bubble: the same soft lift shadow
-/// below it and the faint raised edge along its top, for surfaces that sit
-/// on the chat (the composer, and the strips above it).
+/// Shows `frame` with WhatsApp's clean flat surface styling: a soft subtle
+/// shadow and crisp hairline outline without a glossy top bevel, for the
+/// composer pill and strips over the chat wallpaper.
 pub fn raised<R>(
     ui: &mut Ui,
     palette: &Palette,
     frame: egui::Frame,
     add: impl FnOnce(&mut Ui) -> R,
 ) -> egui::InnerResponse<R> {
-    let edge = palette.raised_edge(frame.fill);
-    paint::raised(ui, frame.shadow(palette.bubble_shadow()), edge, add)
+    if palette.vibrant() {
+        let edge = palette.raised_edge(frame.fill);
+        return paint::raised(ui, frame.shadow(palette.bubble_shadow()), edge, add);
+    }
+    let shadow = egui::epaint::Shadow {
+        offset: [0, 1],
+        blur: 4,
+        spread: 0,
+        color: Color32::from_black_alpha(if palette.dark { 65 } else { 24 }),
+    };
+    let stroke = if frame.stroke == Stroke::NONE {
+        Stroke::new(1.0, palette.outline)
+    } else {
+        frame.stroke
+    };
+    frame.stroke(stroke).shadow(shadow).show(ui, add)
 }
 
 /// Shared popup-menu frame.
@@ -1244,17 +1267,37 @@ pub fn search_field(
     hint: &str,
     width: f32,
 ) -> egui::Response {
-    let height = 34.0;
+    let height = 40.0;
     let (rect, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
     let has_focus = ui.memory(|memory| memory.has_focus(id));
     // Over a vibrant window's material, a tint that lets it show through.
     let fill = match (palette.vibrant(), has_focus) {
         (true, false) => palette.tint(theme::TINT_FIELD),
         (true, true) => palette.tint(theme::TINT_FIELD + theme::TINT_HOVER),
-        (false, true) => palette.surface_hover,
-        (false, false) => palette.surface,
+        (false, true) => {
+            if palette.dark {
+                palette.surface_active
+            } else {
+                palette.panel
+            }
+        }
+        (false, false) => {
+            if palette.dark {
+                palette.surface_active
+            } else {
+                palette.surface
+            }
+        }
     };
     ui.painter().rect_filled(rect, height / 2.0, fill);
+    if !palette.vibrant() && has_focus {
+        ui.painter().rect_stroke(
+            rect,
+            height / 2.0,
+            Stroke::new(1.5, palette.accent),
+            egui::StrokeKind::Inside,
+        );
+    }
     // Mirrored, the magnifier starts the field on the right and Clear ends it
     // on the left.
     let rtl = locale.rtl();
@@ -1272,7 +1315,7 @@ pub fn search_field(
             rect.right() - inset
         }
     };
-    let icon_rect = Rect::from_center_size(pos2(start_x(18.0), rect.center().y), Vec2::splat(16.0));
+    let icon_rect = Rect::from_center_size(pos2(start_x(20.0), rect.center().y), Vec2::splat(16.0));
     Icon::Search
         .image(palette.secondary, 16.0)
         .paint_at(ui, icon_rect);
@@ -1288,8 +1331,8 @@ pub fn search_field(
     let middle = paint::cap_middle(ui.ctx(), &probe);
     let top = fastframe_text::snap_to_pixels(rect.center().y - middle, ui.ctx().pixels_per_point());
     let field_rect = Rect::from_min_max(
-        pos2(start_x(34.0).min(end_x(30.0)), top),
-        pos2(start_x(34.0).max(end_x(30.0)), top + line_height),
+        pos2(start_x(40.0).min(end_x(34.0)), top),
+        pos2(start_x(40.0).max(end_x(34.0)), top + line_height),
     );
     // The editor is one line tall now; the rest of the pill still focuses
     // it, as it did when the editor filled the pill. Registered first, so
@@ -1346,7 +1389,7 @@ pub fn search_field(
         // The button's own size: a smaller box let it overflow downwards,
         // which put the cross below the field's middle.
         let clear_rect = Rect::from_center_size(
-            pos2(end_x(17.0), rect.center().y),
+            pos2(end_x(19.0), rect.center().y),
             Vec2::splat(15.0 + theme::ICON_BUTTON_PAD),
         );
         let mut clear = ui.new_child(
@@ -1515,8 +1558,8 @@ pub fn row_card(row: Rect) -> Rect {
     row.shrink2(vec2(8.0, 2.0))
 }
 
-/// The card `row_highlight` paints, over `card` itself: the rail's lit and
-/// hovered plates look as the selected and hovered chat rows do.
+/// The card `row_highlight` paints, over `card` itself: flat rounded rows
+/// matching modern WhatsApp Web and Desktop.
 pub fn highlight_card(ui: &Ui, palette: &Palette, card: Rect, color: Color32) {
     let radius = CornerRadius::same(theme::RADIUS + 2);
     // Over a vibrant window's material, a flat tint: the selected row
@@ -1531,12 +1574,31 @@ pub fn highlight_card(ui: &Ui, palette: &Palette, card: Rect, color: Color32) {
             .rect_filled(card, radius, palette.tint(strength));
         return;
     }
-    // Raised like a message bubble, only more gently: the list sits on a
-    // flat panel, and a hovered row should not jump out.
-    let mut shadow = palette.bubble_shadow();
-    shadow.color = shadow.color.gamma_multiply(0.6);
-    let edge = palette.raised_edge(color);
-    paint::raised_rect(ui.painter(), card, radius, color, shadow, edge);
+    ui.painter().rect_filled(card, radius, color);
+}
+
+/// Circular flat highlight plate for the WhatsApp Desktop navigation rail.
+pub fn circle_highlight(ui: &Ui, palette: &Palette, plate: Rect, color: Color32) {
+    let radius = CornerRadius::from(plate.height() / 2.0);
+    if palette.vibrant() {
+        let strength = if color == palette.surface_active {
+            theme::TINT_SELECTED
+        } else {
+            theme::TINT_HOVER
+        };
+        ui.painter()
+            .rect_filled(plate, radius, palette.tint(strength));
+        return;
+    }
+    let fill = if palette.dark
+        && palette.panel == Color32::from_rgb(0x16, 0x17, 0x17)
+        && color == palette.surface_active
+    {
+        Color32::from_rgb(0x35, 0x37, 0x36)
+    } else {
+        color
+    };
+    ui.painter().rect_filled(plate, radius, fill);
 }
 
 /// A round check box for a picking list, as WhatsApp draws one: an outlined
@@ -1811,10 +1873,10 @@ fn shadow_mesh(palette: &Palette, rect: Rect, dark: [bool; 4]) -> egui::Shape {
 pub use fastframe_ui::paint::Side;
 
 /// Corner radius of a message bubble.
-pub const BUBBLE_RADIUS: u8 = 10;
+pub const BUBBLE_RADIUS: u8 = 8;
 /// How far a bubble's tail reaches out from its side, and down from its top.
 pub const TAIL_WIDTH: f32 = 8.0;
-const TAIL_HEIGHT: f32 = 11.0;
+const TAIL_HEIGHT: f32 = 12.0;
 
 /// The corners of a message bubble: the one its tail leaves is square.
 pub fn bubble_corners(tail: Option<Side>) -> CornerRadius {
@@ -1860,7 +1922,12 @@ pub fn bubble_shape(
         return egui::Shape::mesh(fill_outline(&outline, color, 1.0 / pixels_per_point));
     }
     let corners = bubble_corners(tail);
-    let shadow = palette.bubble_shadow();
+    let shadow = egui::epaint::Shadow {
+        offset: [0, 1],
+        blur: 2,
+        spread: 0,
+        color: Color32::from_black_alpha(if palette.dark { 52 } else { 30 }),
+    };
     let mut shapes = vec![egui::Shape::Rect(shadow.as_shape(rect, corners))];
     // The tail overlaps the bubble by a few points so no seam shows where
     // the two anti-aliased edges meet.
@@ -1886,22 +1953,6 @@ pub fn bubble_shape(
         let offset = vec2(shadow.offset[0].into(), shadow.offset[1].into());
         let points: Vec<_> = points.iter().map(|point| *point + offset).collect();
         shapes.push(soft_triangle(&points, shadow.color, shadow.blur.into()));
-    }
-    // The raised edge: the same outline a hair higher, under the fill, so
-    // only its top shows, thinning out down the rounded corners.
-    let edge = palette.raised_edge(fill);
-    let lift = vec2(0.0, -theme::RAISED_EDGE);
-    shapes.push(egui::Shape::rect_filled(
-        rect.translate(lift),
-        corners,
-        edge,
-    ));
-    if let Some(points) = &tail_points {
-        shapes.push(egui::Shape::convex_polygon(
-            points.iter().map(|point| *point + lift).collect(),
-            edge,
-            Stroke::NONE,
-        ));
     }
     shapes.push(egui::Shape::rect_filled(rect, corners, fill));
     if let Some(points) = tail_points {
@@ -1983,15 +2034,26 @@ pub fn chip(ui: &mut Ui, palette: &Palette, label: &str) -> egui::Response {
             );
             return response;
         }
-        // A dark panel all but vanished on a dark chat; halfway to the
-        // incoming bubble's colour it reads as a chip without shouting.
+        // Clean flat WhatsApp date pill with a gentle shadow and no top bevel.
         let fill = if palette.dark {
-            palette.panel.lerp_to_gamma(palette.bubble_in, 0.5)
+            palette.overlay
         } else {
             palette.panel
         };
-        let (shadow, edge) = (palette.bubble_shadow(), palette.raised_edge(fill));
-        paint::raised_rect(ui.painter(), rect, radius, fill, shadow, edge);
+        let shadow = egui::epaint::Shadow {
+            offset: [0, 1],
+            blur: 3,
+            spread: 0,
+            color: Color32::from_black_alpha(if palette.dark { 55 } else { 22 }),
+        };
+        ui.painter().add(shadow.as_shape(rect, radius));
+        ui.painter().rect_filled(rect, radius, fill);
+        ui.painter().rect_stroke(
+            rect,
+            radius,
+            Stroke::new(1.0, palette.outline.gamma_multiply(0.7)),
+            egui::StrokeKind::Inside,
+        );
         ui.painter().galley(
             rect.center() - galley.size() / 2.0,
             galley,
@@ -2060,27 +2122,27 @@ fn dotted_chip(
     count: usize,
     selected: bool,
 ) -> egui::Response {
+    let (active_fill, active_ink) = palette.filter_active();
     let color = if selected {
-        palette.accent
+        active_ink
     } else {
         palette.secondary
     };
     let painter = ui.painter();
-    let text = painter.bidi_layout_no_wrap(label.to_owned(), theme::medium(12.5), color);
+    let text = painter.bidi_layout_no_wrap(label.to_owned(), theme::medium(13.0), color);
     let number = (count > 0)
-        .then(|| painter.bidi_layout_no_wrap(count.to_string(), theme::regular(11.5), color));
+        .then(|| painter.bidi_layout_no_wrap(count.to_string(), theme::regular(12.0), color));
     let gap = 5.0;
     let dot_width = if dot.is_some() { 8.0 + gap } else { 0.0 };
     let width =
         dot_width + text.size().x + number.as_ref().map_or(0.0, |number| gap + number.size().x);
-    let (rect, response) = ui.allocate_exact_size(vec2(width + 18.0, 28.0), Sense::click());
+    let (rect, response) = ui.allocate_exact_size(vec2(width + 24.0, 32.0), Sense::click());
     theme::reveal_focus(&response);
     theme::focus_outline(ui, response.id, rect, rect.height() / 2.0);
     if ui.is_rect_visible(rect) {
         let radius = rect.height() / 2.0;
         if selected {
-            ui.painter()
-                .rect_filled(rect, radius, palette.accent.gamma_multiply(0.18));
+            ui.painter().rect_filled(rect, radius, active_fill);
         } else {
             let (hover, edge) = if palette.vibrant() {
                 (
@@ -2088,7 +2150,7 @@ fn dotted_chip(
                     palette.tint(theme::TINT_SELECTED + theme::TINT_HOVER),
                 )
             } else {
-                (palette.surface, palette.surface_active)
+                (palette.surface_hover, palette.outline)
             };
             if response.hovered() {
                 ui.painter().rect_filled(rect, radius, hover);
@@ -2102,17 +2164,17 @@ fn dotted_chip(
         }
         if let Some(dot) = dot {
             ui.painter()
-                .circle_filled(pos2(rect.left() + 13.0, rect.center().y), 4.0, dot);
+                .circle_filled(pos2(rect.left() + 14.0, rect.center().y), 4.0, dot);
         }
         let mut pos = pos2(
-            rect.left() + 9.0 + dot_width,
-            optical_top(&text, rect.center().y, 12.5),
+            rect.left() + 12.0 + dot_width,
+            optical_top(&text, rect.center().y, 13.0),
         );
         let advance = text.size().x + gap;
         ui.painter().galley(pos, text, color);
         if let Some(number) = number {
             pos.x += advance;
-            pos.y = optical_top(&number, rect.center().y, 11.5);
+            pos.y = optical_top(&number, rect.center().y, 12.0);
             ui.painter().galley(pos, number, color);
         }
     }
@@ -2800,7 +2862,7 @@ mod tests {
 
     #[test]
     fn a_raised_frame_draws_its_edge_under_its_fill() {
-        let palette = Palette::dark();
+        let palette = Palette::messages();
         let ctx = egui::Context::default();
         let mut rect = Rect::NOTHING;
         let mut output = ctx.run_ui(egui::RawInput::default(), |ui| {
@@ -2909,8 +2971,9 @@ mod tests {
         assert_eq!(fingerprint, WHATSAPP_BUBBLES);
     }
 
-    /// The fingerprint [`whatsapp_bubbles_are_unchanged`] recorded.
-    const WHATSAPP_BUBBLES: u64 = 0x179b_3424_7615_2b9a;
+    /// The fingerprint [`whatsapp_bubbles_are_unchanged`] recorded for the
+    /// flat modern WhatsApp Desktop bubbles.
+    const WHATSAPP_BUBBLES: u64 = 0x62dc_2ab6_1bd3_dc38;
 
     /// Every shape-checking test below draws into this view.
     const SCREEN: egui::Rangef = egui::Rangef {

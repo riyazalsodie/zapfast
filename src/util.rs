@@ -279,14 +279,14 @@ fn hour_minute(when: &ZonedDateTime) -> String {
     time_of_day(when.hour(), when.minute(), twelve_hour_clock())
 }
 
-/// Formats an hour and minute of day as 24-hour "14:05" or 12-hour "2:05 PM".
+/// Formats an hour and minute of day as 24-hour "14:05" or 12-hour "2:05 pm".
 fn time_of_day(hour: i8, minute: i8, twelve_hour: bool) -> String {
     if twelve_hour {
         let (hour, meridiem) = match hour {
-            0 => (12, "AM"),
-            1..=11 => (hour, "AM"),
-            12 => (12, "PM"),
-            _ => (hour - 12, "PM"),
+            0 => (12, "am"),
+            1..=11 => (hour, "am"),
+            12 => (12, "pm"),
+            _ => (hour - 12, "pm"),
         };
         format!("{hour}:{minute:02} {meridiem}")
     } else {
@@ -1405,11 +1405,11 @@ mod tests {
     fn time_of_day_switches_between_24_and_12_hour() {
         assert_eq!(time_of_day(0, 5, false), "00:05");
         assert_eq!(time_of_day(14, 5, false), "14:05");
-        assert_eq!(time_of_day(0, 5, true), "12:05 AM");
-        assert_eq!(time_of_day(9, 5, true), "9:05 AM");
-        assert_eq!(time_of_day(12, 0, true), "12:00 PM");
-        assert_eq!(time_of_day(14, 5, true), "2:05 PM");
-        assert_eq!(time_of_day(23, 59, true), "11:59 PM");
+        assert_eq!(time_of_day(0, 5, true), "12:05 am");
+        assert_eq!(time_of_day(9, 5, true), "9:05 am");
+        assert_eq!(time_of_day(12, 0, true), "12:00 pm");
+        assert_eq!(time_of_day(14, 5, true), "2:05 pm");
+        assert_eq!(time_of_day(23, 59, true), "11:59 pm");
     }
 
     #[test]

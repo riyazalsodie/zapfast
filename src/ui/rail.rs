@@ -18,19 +18,19 @@ use super::focus::{Stop, TabStop};
 use super::widgets;
 
 /// Width of the rail, on every platform.
-pub const WIDTH: f32 = 52.0;
+pub const WIDTH: f32 = 60.0;
 /// Height of the cell that holds the button bringing the chat list back.
 const CELL: f32 = 48.0;
-/// The lit square behind a destination's icon.
-const PLATE: f32 = 36.0;
+/// The lit circle behind a destination's icon.
+const PLATE: f32 = 40.0;
 /// A destination's icon.
-const ICON: f32 = 20.0;
+const ICON: f32 = 22.0;
 /// Our avatar at the foot of the rail.
-const AVATAR: f32 = 32.0;
+const AVATAR: f32 = 34.0;
 /// Room around every plate: above the first, between each and the next, below
 /// the avatar, and beside each (the rail is a plate and twice this wide), so a
 /// plate sits as far from the window's top and bottom as from its side.
-const GAP: f32 = 8.0;
+const GAP: f32 = 10.0;
 /// The least room between a destination's count and the rail's right edge.
 const BADGE_MARGIN: f32 = 2.0;
 /// The least height the chats' avatars take. If the rail cannot fit this
@@ -333,6 +333,13 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, hidden: bool) {
             }
             let rest = (ui.available_height() - foot).max(0.0);
             ui.add_space(rest);
+            if !hidden {
+                let line = Rect::from_center_size(
+                    ui.cursor().min + vec2(width / 2.0, 0.0),
+                    vec2(DIVIDER, 1.0),
+                );
+                ui.painter().rect_filled(line, 0.0, palette.outline);
+            }
             for destination in bottom {
                 ui.add_space(GAP);
                 destination_button(app, ui, &palette, destination, PLATE);
@@ -345,11 +352,9 @@ pub fn show(app: &mut App, ui: &mut egui::Ui, hidden: bool) {
     });
     let rect = response.response.rect;
     ui.ctx().data_mut(|data| data.insert_temp(rect_id(), rect));
-    // No line between the rail and the list, whose shades tell them apart;
-    // beside the conversation the rail ends as the list does.
-    if hidden {
-        widgets::paint_edge_beside(ui, &palette, rect, app.locale.rtl());
-    }
+    // Crisp hairline separating the rail from the chat list or conversation,
+    // matching WhatsApp Web and Desktop.
+    widgets::paint_edge_beside(ui, &palette, rect, app.locale.rtl());
 }
 
 /// The button that brings the hidden chat list back.
@@ -391,17 +396,24 @@ fn destination_button(
     let lit = destination.lit(app);
     let mut badge = 0;
     let (icon, stop, label) = match destination {
-        Destination::Chats => (
-            Icon::MessageCircle,
-            Stop::Chats,
-            format!(
-                "{} ({})",
-                gettext(app.locale, "Chats"),
-                super::keys::label("Ctrl+Shift+1")
-            ),
-        ),
+        Destination::Chats => {
+            badge = app.unread_chats(crate::model::ChatFilter::Unread) as u32;
+            (
+                if lit {
+                    Icon::ChatsFilled
+                } else {
+                    Icon::MessageCircle
+                },
+                Stop::Chats,
+                format!(
+                    "{} ({})",
+                    gettext(app.locale, "Chats"),
+                    super::keys::label("Ctrl+Shift+1")
+                ),
+            )
+        }
         Destination::Calls => (
-            Icon::Phone,
+            if lit { Icon::PhoneFilled } else { Icon::Phone },
             Stop::Calls,
             format!(
                 "{} ({})",
@@ -410,7 +422,11 @@ fn destination_button(
             ),
         ),
         Destination::Updates => (
-            Icon::CircleDashed,
+            if lit {
+                Icon::StatusRingFilled
+            } else {
+                Icon::StatusRing
+            },
             Stop::Updates,
             format!(
                 "{} ({})",
@@ -425,7 +441,7 @@ fn destination_button(
                 .map(|c| app.community_unread(c))
                 .sum::<usize>() as u32;
             (
-                Icon::Users,
+                if lit { Icon::UsersFilled } else { Icon::Users },
                 Stop::Communities,
                 format!(
                     "{} ({})",
@@ -444,7 +460,7 @@ fn destination_button(
             )
         }
         Destination::Starred => (
-            Icon::Star,
+            if lit { Icon::StarFill } else { Icon::Star },
             Stop::Starred,
             gettext(app.locale, "Starred messages").into_owned(),
         ),
@@ -452,13 +468,17 @@ fn destination_button(
             // The count the Archived chip carried: archived chats unread.
             badge = app.archived_unread() as u32;
             (
-                Icon::Archive,
+                if lit {
+                    Icon::ArchiveFilled
+                } else {
+                    Icon::Archive
+                },
                 Stop::Archived,
                 gettext(app.locale, "Archived").into_owned(),
             )
         }
         Destination::Locked => (
-            Icon::Lock,
+            if lit { Icon::LockFilled } else { Icon::Lock },
             Stop::Locked,
             gettext(app.locale, "Locked").into_owned(),
         ),
@@ -469,7 +489,15 @@ fn destination_button(
             } else {
                 crate::i18n::gettext(app.locale, "Settings (Ctrl+,)")
             };
-            (Icon::Settings, Stop::Settings, super::keys::label(&text))
+            (
+                if lit {
+                    Icon::SettingsFilled
+                } else {
+                    Icon::Settings
+                },
+                Stop::Settings,
+                super::keys::label(&text),
+            )
         }
     };
     let (cell, _) = ui.allocate_exact_size(vec2(ui.available_width(), height), Sense::hover());
@@ -489,9 +517,9 @@ fn destination_button(
     if ui.is_rect_visible(plate) {
         let hovered = response.hovered() || response.has_focus();
         if lit {
-            widgets::highlight_card(ui, palette, plate, palette.surface_active);
+            widgets::circle_highlight(ui, palette, plate, palette.surface_active);
         } else if hovered {
-            widgets::highlight_card(ui, palette, plate, palette.surface_hover);
+            widgets::circle_highlight(ui, palette, plate, palette.surface_hover);
         }
         let tint = if lit || hovered {
             palette.text
@@ -504,19 +532,29 @@ fn destination_button(
             1.0
         };
         theme::paint_icon(ui, icon, plate, ICON * scale, tint);
+        let now = crate::util::now();
+        let unseen_updates = destination == Destination::Updates
+            && app.statuses.iter().any(|s| s.is_live(now) && !s.viewed);
+        let behind = if lit {
+            if !palette.vibrant()
+                && palette.dark
+                && palette.panel == egui::Color32::from_rgb(0x16, 0x17, 0x17)
+            {
+                egui::Color32::from_rgb(0x35, 0x37, 0x36)
+            } else {
+                palette.surface_active
+            }
+        } else if hovered {
+            palette.surface_hover
+        } else {
+            palette.rail()
+        };
+        let ring =
+            (behind.is_opaque() && !(palette.vibrant() && (lit || hovered))).then_some(behind);
         if badge > 0 {
             // Ringed in what lies behind it, mostly the plate when it is
             // lit. A vibrant window's tint, or a translucent rail, would
             // paint that colour a second time, so the badge has no ring there.
-            let behind = if lit {
-                palette.surface_active
-            } else if hovered {
-                palette.surface_hover
-            } else {
-                palette.rail()
-            };
-            let ring =
-                (behind.is_opaque() && !(palette.vibrant() && (lit || hovered))).then_some(behind);
             // Inside the rail however wide the count.
             let drawn = widgets::icon_badge(
                 ui,
@@ -528,6 +566,12 @@ fn destination_button(
             );
             ui.ctx()
                 .data_mut(|data| data.insert_temp(badge_rect_id(destination), drawn));
+        } else if unseen_updates {
+            let dot_center = plate.center() + vec2(9.0, -9.0);
+            if let Some(ring_color) = ring {
+                ui.painter().circle_filled(dot_center, 5.5, ring_color);
+            }
+            ui.painter().circle_filled(dot_center, 4.0, palette.accent);
         }
     }
     let response = response.bidi_hover_text(label).tab_stop(stop);

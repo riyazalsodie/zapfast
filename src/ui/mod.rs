@@ -555,7 +555,10 @@ fn focus_ring(app: &App, ctx: &egui::Context) {
         .focus_ring(custom.map_or(egui::Color32::TRANSPARENT, |outline| outline.fill));
     // Standard egui editors already paint the theme's one-point focus stroke.
     // Frameless editors register their enclosing field above. Never double up.
-    if custom.is_some() || !ctx.text_edit_focused() {
+    // Keep the WhatsApp composer pill clean and unringed on ordinary click/auto
+    // focus; Tab navigation still outlines it.
+    let quiet_composer = !keyboard && response.id == conversation::composer_id();
+    if !quiet_composer && (custom.is_some() || !ctx.text_edit_focused()) {
         // Paint in the control's own layer. A global Tooltip layer would put
         // focus above dialogs, menus, and even toast notifications.
         ctx.layer_painter(response.layer_id)
@@ -867,7 +870,47 @@ fn toasts(app: &mut App, ctx: &egui::Context) {
 /// Draggable space across the top of the linking and lock screens, which
 /// have no header: for the macOS traffic lights, or for the caption buttons
 /// ZapFast draws.
+/// Height of the full-width WhatsApp-style desktop title bar when custom
+/// window chrome is enabled on Windows and Linux.
+const DESKTOP_BAR_HEIGHT: f32 = 34.0;
+
+fn desktop_titlebar(app: &App, ui: &mut egui::Ui) -> bool {
+    if !fastframe_titlebar::enabled() || theme::macos_chrome(ui.ctx()) {
+        return false;
+    }
+    let palette = app.palette;
+    egui::Panel::top("desktop-titlebar")
+        .exact_size(DESKTOP_BAR_HEIGHT)
+        .show_separator_line(false)
+        .frame(Frame::new().fill(palette.rail()))
+        .show(ui, |ui| {
+            let rect = ui.max_rect();
+            titlebar_drag(ui, rect);
+            let rtl = app.locale.rtl();
+            mirror::horizontal(ui, rtl, |ui| {
+                ui.set_min_height(DESKTOP_BAR_HEIGHT);
+                ui.add_space(12.0);
+                let (mark_rect, _) = ui.allocate_exact_size(vec2(20.0, 20.0), egui::Sense::hover());
+                theme::paint_icon(ui, Icon::TitleLogo, mark_rect, 20.0, palette.accent);
+                ui.add_space(6.0);
+                theme::text(ui, "ZapFast", theme::medium(12.5), palette.text);
+            });
+            ui.painter().rect_filled(
+                egui::Rect::from_min_max(
+                    egui::pos2(rect.left(), rect.bottom() - 1.0),
+                    egui::pos2(rect.right(), rect.bottom()),
+                ),
+                0.0,
+                palette.outline,
+            );
+        });
+    true
+}
+
 fn titlebar_strip(app: &App, ui: &mut egui::Ui) {
+    if desktop_titlebar(app, ui) {
+        return;
+    }
     let linked = app.is_linked() && !app.app_lock.is_locked();
     if linked {
         return;
@@ -1083,7 +1126,7 @@ fn window_chrome(app: &App, ui: &mut egui::Ui) {
             palette.secondary
         },
         button: palette.surface_hover,
-        header_height: theme::TOP_BAR_HEIGHT,
+        header_height: DESKTOP_BAR_HEIGHT,
     };
     // Literal calls, so xgettext extracts each label.
     let minimize = crate::i18n::gettext(app.locale, "Minimize");

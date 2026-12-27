@@ -1,7 +1,6 @@
 //! "Message info": who has received, read, or played one of our messages.
 
 use egui::{Align, Frame, Margin, Sense, vec2};
-use fastframe_ui::MessageStatus;
 
 use super::widgets;
 use crate::app::App;
@@ -222,10 +221,11 @@ fn direct(app: &App, ui: &mut egui::Ui, message: &Message) {
         ui.add_space(4.0);
         ui.horizontal(|ui| {
             let (rect, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
-            fastframe_ui::paint::message_status(
-                ui.painter(),
+            theme::paint_icon(
+                ui,
+                theme::Icon::CheckCheck,
                 rect,
-                MessageStatus::Delivered,
+                rect.height() * 1.05,
                 color,
             );
             super::mirror::vertical(ui, |ui| {
@@ -324,7 +324,13 @@ fn section(
     ui.add_space(12.0);
     ui.horizontal(|ui| {
         let (rect, _) = ui.allocate_exact_size(vec2(16.0, 16.0), Sense::hover());
-        fastframe_ui::paint::message_status(ui.painter(), rect, MessageStatus::Delivered, color);
+        theme::paint_icon(
+            ui,
+            theme::Icon::CheckCheck,
+            rect,
+            rect.height() * 1.05,
+            color,
+        );
         theme::text(ui, title, theme::semibold(14.0), palette.text);
     });
     if recipients.is_empty() {

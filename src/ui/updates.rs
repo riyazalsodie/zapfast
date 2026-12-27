@@ -188,7 +188,7 @@ pub fn list(app: &mut App, ui: &mut egui::Ui) {
                         widgets::empty_state(
                             ui,
                             &palette,
-                            Icon::CircleDashed,
+                            Icon::StatusRing,
                             title.as_ref(),
                             body.as_ref(),
                         );
@@ -345,7 +345,7 @@ pub fn show(app: &mut App, ui: &mut egui::Ui) {
         widgets::empty_state(
             ui,
             &palette,
-            Icon::CircleDashed,
+            Icon::StatusRing,
             gettext(app.locale, "Updates").as_ref(),
             gettext(
                 app.locale,

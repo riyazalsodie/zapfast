@@ -276,7 +276,7 @@ fn header(app: &mut App, ui: &mut egui::Ui) {
                         header_title(
                             ui,
                             &tab_title(app, &app.page),
-                            theme::bold(20.0),
+                            theme::bold(22.0),
                             palette.text,
                             buttons_width,
                         );
@@ -294,7 +294,7 @@ fn header(app: &mut App, ui: &mut egui::Ui) {
             // chips: the header ends with its row, as tall as the chat
             // header beside it, and the rows start under it.
             if app.page != Page::Updates && !every_accounts_unread(app) {
-                ui.add_space(6.0);
+                ui.add_space(10.0);
                 search_and_filters(app, ui);
             }
         });
@@ -404,7 +404,7 @@ fn search_and_filters(app: &mut App, ui: &mut egui::Ui) {
         &palette,
         egui::Id::unique("chat-search"),
         &mut text,
-        crate::i18n::gettext(app.locale, "Search").as_ref(),
+        crate::i18n::gettext(app.locale, "Search or start a new chat").as_ref(),
         width,
     )
     .tab_stop(Stop::Search);
@@ -431,7 +431,7 @@ enum HeaderButton {
 }
 
 /// The size of the header buttons' icons.
-const HEADER_ICON: f32 = 18.0;
+const HEADER_ICON: f32 = 20.0;
 
 /// What the list header's first row needs beside the caption buttons
 /// ZapFast draws: the title and its buttons.
@@ -491,12 +491,14 @@ fn header_button_row(app: &mut App, ui: &mut egui::Ui, buttons: &[HeaderButton],
                 } else {
                     name.into_owned()
                 };
-                if theme::icon_button(
+                if theme::circle_button_sized(
                     ui,
-                    Icon::SquarePen,
-                    HEADER_ICON,
-                    palette.secondary,
-                    palette.text,
+                    Icon::ChatPlus,
+                    36.0,
+                    21.0,
+                    palette.accent,
+                    palette.accent_hover,
+                    palette.on_accent,
                     tooltip.as_ref(),
                 )
                 .tab_stop(Stop::NewChat)
@@ -569,24 +571,51 @@ fn header_button_row(app: &mut App, ui: &mut egui::Ui, buttons: &[HeaderButton],
                 }
             }
             HeaderButton::HideList => {
-                let tooltip = if macos {
-                    crate::i18n::gettext(app.locale, "Hide the chat list (⌘B)")
-                } else {
-                    crate::i18n::gettext(app.locale, "Hide the chat list (Ctrl+B)")
-                };
-                if theme::icon_button(
+                let tooltip = crate::i18n::gettext(app.locale, "Menu");
+                let menu_button = theme::icon_button(
                     ui,
-                    Icon::PanelLeft,
+                    Icon::EllipsisVertical,
                     HEADER_ICON,
-                    palette.secondary,
+                    palette.text,
                     palette.text,
                     tooltip.as_ref(),
                 )
-                .tab_stop(Stop::Sidebar)
-                .clicked()
-                {
-                    app.actions.push(Action::ToggleSidebar);
-                }
+                .tab_stop(Stop::Sidebar);
+                fastframe_ui::Menu::new()
+                    .id(menu_button.id.with("chat-list-menu"))
+                    .show(&menu_button, |ui| {
+                        let new_chat = crate::i18n::gettext(app.locale, "New chat");
+                        if super::menu::item(ui, Some(Icon::ChatPlus), new_chat.as_ref()) {
+                            app.actions.push(Action::ShowDialog(Dialog::NewChat));
+                        }
+                        let starred = crate::i18n::gettext(app.locale, "Starred messages");
+                        if super::menu::item(ui, Some(Icon::Star), starred.as_ref()) {
+                            app.actions.push(Action::ToggleStarred);
+                        }
+                        let mark_all = crate::i18n::gettext(app.locale, "Mark all as read");
+                        let has_unread = app.chats_to_mark_read().next().is_some();
+                        if super::menu::item_enabled(
+                            ui,
+                            Some(Icon::CheckCheck),
+                            mark_all.as_ref(),
+                            has_unread,
+                        ) {
+                            app.actions.push(Action::MarkAllRead);
+                        }
+                        let hide_label = if macos {
+                            crate::i18n::gettext(app.locale, "Hide the chat list (⌘B)")
+                        } else {
+                            crate::i18n::gettext(app.locale, "Hide the chat list (Ctrl+B)")
+                        };
+                        if super::menu::item(ui, Some(Icon::PanelLeft), hide_label.as_ref()) {
+                            app.actions.push(Action::ToggleSidebar);
+                        }
+                        ui.separator();
+                        let settings = crate::i18n::gettext(app.locale, "Settings");
+                        if super::menu::item(ui, Some(Icon::Settings), settings.as_ref()) {
+                            app.actions.push(Action::ToggleSettings);
+                        }
+                    });
             }
         }
     }
@@ -594,11 +623,16 @@ fn header_button_row(app: &mut App, ui: &mut egui::Ui, buttons: &[HeaderButton],
 
 /// How wide `buttons` are drawn, with the spacing between them.
 fn header_buttons_width(ui: &egui::Ui, buttons: &[HeaderButton]) -> f32 {
-    row_width(
+    let base = row_width(
         buttons.len(),
         HEADER_ICON + theme::ICON_BUTTON_PAD,
         ui.spacing().item_spacing.x,
-    )
+    );
+    if buttons.contains(&HeaderButton::NewChat) {
+        base + 4.0
+    } else {
+        base
+    }
 }
 
 /// How wide `count` items `edge` points wide are with `spacing` between them.
@@ -646,7 +680,7 @@ fn macos_header(app: &mut App, ui: &mut egui::Ui) {
     let palette = app.palette;
     // The traffic lights sit over the rail and the start of this header.
     let mut drag = ui.max_rect();
-    drag.max.y = drag.min.y + 60.0;
+    drag.max.y = drag.min.y + theme::TOP_BAR_HEIGHT;
     super::titlebar_drag(ui, drag);
     Frame::new()
         .inner_margin(Margin::symmetric(14, 8))
@@ -748,7 +782,7 @@ fn macos_header(app: &mut App, ui: &mut egui::Ui) {
                     header_title(
                         ui,
                         &tab_title(app, &app.page),
-                        theme::bold(20.0),
+                        theme::bold(22.0),
                         palette.text,
                         buttons_width,
                     );
@@ -764,7 +798,7 @@ fn macos_header(app: &mut App, ui: &mut egui::Ui) {
             // chips: the header ends with its row, as tall as the chat
             // header beside it, and the rows start under it.
             if app.page != Page::Updates && !every_accounts_unread(app) {
-                ui.add_space(6.0);
+                ui.add_space(10.0);
                 search_and_filters(app, ui);
             }
         });
@@ -811,7 +845,7 @@ fn filter_chips(app: &mut App, ui: &mut egui::Ui) {
     }
     let output = widgets::chip_scroll_row(ui, "chat-filters", rtl, |ui| {
         ui.horizontal(|ui| {
-            ui.spacing_mut().item_spacing = vec2(4.0, 6.0);
+            ui.spacing_mut().item_spacing = vec2(8.0, 6.0);
             for filter in filters {
                 let count = match filter {
                     ChatFilter::All => 0,
@@ -874,6 +908,28 @@ fn filter_chips(app: &mut App, ui: &mut egui::Ui) {
                     let next = if selected { ChatFilter::All } else { filter };
                     app.actions.push(Action::SetChatFilter(next));
                 }
+            }
+            let (plus_rect, plus) = ui.allocate_exact_size(Vec2::splat(32.0), Sense::click());
+            theme::reveal_focus(&plus);
+            theme::focus_outline(ui, plus.id, plus_rect, 16.0);
+            if ui.is_rect_visible(plus_rect) {
+                if plus.hovered() {
+                    ui.painter()
+                        .circle_filled(plus_rect.center(), 16.0, palette.surface_hover);
+                }
+                ui.painter().circle_stroke(
+                    plus_rect.center(),
+                    15.5,
+                    Stroke::new(1.0, palette.outline),
+                );
+                theme::paint_icon(ui, Icon::Plus, plus_rect, 15.0, palette.secondary);
+            }
+            if plus
+                .on_hover_cursor(egui::CursorIcon::PointingHand)
+                .bidi_hover_text(crate::i18n::gettext(locale, "Labels"))
+                .clicked()
+            {
+                app.actions.push(Action::ShowDialog(Dialog::Labels));
             }
             ui.add_space(4.0);
         })
@@ -2457,7 +2513,7 @@ fn paint_row_head(
         let width = widgets::mention_badge(ui, palette, pos2(badge_right - 10.0, badge_y));
         badge_right -= width + BADGE_GAP;
     }
-    for (shown, icon, size) in [(muted, Icon::VolumeX, 15.0), (head.pinned, Icon::Pin, 14.0)] {
+    for (shown, icon, size) in [(muted, Icon::VolumeX, 15.0), (head.pinned, Icon::Pin, 15.5)] {
         if shown {
             let icon_rect =
                 Rect::from_center_size(pos2(badge_right - size / 2.0, badge_y), Vec2::splat(size));
@@ -2494,19 +2550,19 @@ const MENU_MIN_WIDTH: f32 = 190.0;
 /// avatars and lines sit where the chats' do.
 pub(crate) mod row_layout {
     /// The avatar's side, and its centre's distance from the row's left.
-    pub const AVATAR: f32 = 48.0;
-    pub const AVATAR_CENTER: f32 = 38.0;
+    pub const AVATAR: f32 = 49.0;
+    pub const AVATAR_CENTER: f32 = 40.5;
     /// Where the name and the line under it start.
-    pub const TEXT_LEFT: f32 = 76.0;
+    pub const TEXT_LEFT: f32 = 78.0;
     /// The room right of the time and the badges.
-    pub const RIGHT_INSET: f32 = 14.0;
+    pub const RIGHT_INSET: f32 = 16.0;
     /// The top of the name, and of the line under it.
-    pub const NAME_TOP: f32 = 14.0;
-    pub const LINE_TOP: f32 = 38.0;
+    pub const NAME_TOP: f32 = 15.0;
+    pub const LINE_TOP: f32 = 41.0;
     /// The name's and the line's sizes, and the time's.
-    pub const NAME_SIZE: f32 = 14.5;
-    pub const LINE_SIZE: f32 = 13.0;
-    pub const STAMP_SIZE: f32 = 11.5;
+    pub const NAME_SIZE: f32 = 15.0;
+    pub const LINE_SIZE: f32 = 13.5;
+    pub const STAMP_SIZE: f32 = 12.0;
 }
 
 /// The widest a chat row's full-message tooltip grows before it wraps.

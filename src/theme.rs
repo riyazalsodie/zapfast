@@ -86,28 +86,29 @@ impl Palette {
     pub fn dark() -> Self {
         Self {
             dark: true,
-            window: Color32::from_rgb(0x0b, 0x14, 0x1a),
-            panel: Color32::from_rgb(0x11, 0x1b, 0x21),
-            surface: Color32::from_rgb(0x20, 0x2c, 0x33),
-            surface_hover: Color32::from_rgb(0x2a, 0x39, 0x42),
-            surface_active: Color32::from_rgb(0x35, 0x44, 0x4d),
-            outline: Color32::from_rgb(0x22, 0x2d, 0x34),
-            text: Color32::from_rgb(0xe9, 0xed, 0xef),
+            // Modern WhatsApp Web / Desktop (2025/2026) neutral charcoal palette.
+            window: Color32::from_rgb(0x16, 0x17, 0x17),
+            panel: Color32::from_rgb(0x16, 0x17, 0x17),
+            surface: Color32::from_rgb(0x24, 0x26, 0x26),
+            surface_hover: Color32::from_rgb(0x2a, 0x2c, 0x2c),
+            surface_active: Color32::from_rgb(0x2e, 0x2f, 0x2f),
+            outline: Color32::from_rgb(0x2e, 0x2f, 0x2f),
+            text: Color32::from_rgb(0xfa, 0xfa, 0xfa),
             // Secondary and dim text reach WCAG AA (4.5:1) on the window,
             // panel, surface, and menu colours.
-            secondary: Color32::from_rgb(0x97, 0xa5, 0xae),
-            dim: Color32::from_rgb(0x8a, 0x98, 0x9f),
-            accent: Color32::from_rgb(0x00, 0xa8, 0x84),
-            accent_hover: Color32::from_rgb(0x06, 0xcf, 0x9c),
-            on_accent: Color32::from_rgb(0x0b, 0x14, 0x1a),
+            secondary: Color32::from_rgb(0xa5, 0xa7, 0xa7),
+            dim: Color32::from_rgb(0x8e, 0x91, 0x91),
+            accent: Color32::from_rgb(0x21, 0xc0, 0x63),
+            accent_hover: Color32::from_rgb(0x2c, 0xd4, 0x72),
+            on_accent: Color32::from_rgb(0x0a, 0x0a, 0x0a),
             danger: Color32::from_rgb(0xf1, 0x5c, 0x6d),
             warning: Color32::from_rgb(0xff, 0xd2, 0x79),
-            overlay: Color32::from_rgb(0x23, 0x31, 0x38),
-            shadow: Color32::from_black_alpha(140),
-            chat: Color32::from_rgb(0x0b, 0x14, 0x1a),
-            bubble_in: Color32::from_rgb(0x20, 0x2c, 0x33),
-            bubble_out: Color32::from_rgb(0x00, 0x5c, 0x4b),
-            link: Color32::from_rgb(0x53, 0xbd, 0xeb),
+            overlay: Color32::from_rgb(0x1d, 0x1f, 0x1f),
+            shadow: Color32::from_black_alpha(150),
+            chat: Color32::from_rgb(0x16, 0x17, 0x17),
+            bubble_in: Color32::from_rgb(0x24, 0x26, 0x26),
+            bubble_out: Color32::from_rgb(0x14, 0x4d, 0x37),
+            link: Color32::from_rgb(0x5c, 0xc5, 0xf2),
             read: Color32::from_rgb(0x53, 0xbd, 0xeb),
             focus: None,
             bubbles: BubbleStyle::WhatsApp,
@@ -185,27 +186,27 @@ impl Palette {
     pub fn light() -> Self {
         Self {
             dark: false,
-            window: Color32::from_rgb(0xf0, 0xf2, 0xf5),
+            // Modern WhatsApp Web / Desktop (2025/2026) warm neutral light palette.
+            window: Color32::from_rgb(0xf7, 0xf5, 0xf3),
             panel: Color32::from_rgb(0xff, 0xff, 0xff),
-            surface: Color32::from_rgb(0xf0, 0xf2, 0xf5),
-            surface_hover: Color32::from_rgb(0xe6, 0xe9, 0xec),
-            surface_active: Color32::from_rgb(0xd9, 0xdd, 0xe1),
-            outline: Color32::from_rgb(0xe9, 0xed, 0xef),
-            text: Color32::from_rgb(0x11, 0x1b, 0x21),
+            surface: Color32::from_rgb(0xf6, 0xf5, 0xf4),
+            surface_hover: Color32::from_rgb(0xf2, 0xf1, 0xef),
+            surface_active: Color32::from_rgb(0xeb, 0xe9, 0xe6),
+            outline: Color32::from_rgb(0xe6, 0xe3, 0xdf),
+            text: Color32::from_rgb(0x0a, 0x0a, 0x0a),
             // Secondary and dim text reach WCAG AA (4.5:1) on the window,
-            // panel, surface, chat, and menu colours. The accent is the green
-            // WhatsApp uses in its light theme, readable as text on white and
-            // under white button labels.
-            secondary: Color32::from_rgb(0x51, 0x5f, 0x67),
-            dim: Color32::from_rgb(0x63, 0x6b, 0x72),
-            accent: Color32::from_rgb(0x00, 0x80, 0x69),
-            accent_hover: Color32::from_rgb(0x00, 0x6e, 0x5a),
+            // panel, surface, chat, and menu colours. The accent reaches AA
+            // on white and under white button labels.
+            secondary: Color32::from_rgb(0x54, 0x59, 0x5c),
+            dim: Color32::from_rgb(0x63, 0x68, 0x6b),
+            accent: Color32::from_rgb(0x16, 0x84, 0x4b),
+            accent_hover: Color32::from_rgb(0x12, 0x6d, 0x3e),
             on_accent: Color32::WHITE,
             danger: Color32::from_rgb(0xea, 0x00, 0x38),
             warning: Color32::from_rgb(0xa0, 0x6b, 0x00),
             overlay: Color32::from_rgb(0xff, 0xff, 0xff),
             shadow: Color32::from_black_alpha(LIGHT_SHADOW_ALPHA),
-            chat: Color32::from_rgb(0xef, 0xea, 0xe2),
+            chat: Color32::from_rgb(0xf5, 0xf1, 0xeb),
             bubble_in: Color32::from_rgb(0xff, 0xff, 0xff),
             bubble_out: Color32::from_rgb(0xd9, 0xfd, 0xd3),
             link: Color32::from_rgb(0x02, 0x7e, 0xb5),
@@ -213,6 +214,27 @@ impl Palette {
             read: Color32::from_rgb(0x02, 0x7e, 0xb5),
             focus: None,
             bubbles: BubbleStyle::WhatsApp,
+        }
+    }
+
+    /// Fill and ink colours for selected filter pills and active soft buttons,
+    /// matching WhatsApp Web's solid green-tinted pill on built-in themes.
+    pub fn filter_active(&self) -> (Color32, Color32) {
+        if !self.vibrant() && self.dark && self.bubble_out == Color32::from_rgb(0x14, 0x4d, 0x37) {
+            (
+                Color32::from_rgb(0x10, 0x35, 0x29),
+                Color32::from_rgb(0x21, 0xc0, 0x63),
+            )
+        } else if !self.vibrant()
+            && !self.dark
+            && self.bubble_out == Color32::from_rgb(0xd9, 0xfd, 0xd3)
+        {
+            (
+                Color32::from_rgb(0xd9, 0xfd, 0xd3),
+                Color32::from_rgb(0x11, 0x5a, 0x33),
+            )
+        } else {
+            (self.accent.gamma_multiply(0.18), self.accent)
         }
     }
 
@@ -254,6 +276,12 @@ impl Palette {
     /// translucent sidebar darkens the same way, with a little more of it
     /// opaque.
     pub fn rail(&self) -> Color32 {
+        if !self.vibrant() && self.dark && self.panel == Color32::from_rgb(0x16, 0x17, 0x17) {
+            return self.overlay;
+        }
+        if !self.vibrant() && !self.dark && self.panel == Color32::WHITE {
+            return self.window;
+        }
         let sidebar = self.sidebar();
         let shade = if self.dark {
             DARK_RAIL_SHADE
@@ -585,7 +613,7 @@ const SIDEBAR_TINT: f32 = 0.35;
 /// palette.
 const RAIL_SHADE: f32 = 0.05;
 /// The same in a dark palette, whose panel is already near black.
-const DARK_RAIL_SHADE: f32 = 0.22;
+const DARK_RAIL_SHADE: f32 = 0.16;
 /// How much denser than the palette's shadow colour a bubble's shadow is.
 const SHADOW_DENSITY: f32 = 1.04;
 /// How far a dark theme's raised edge moves from the surface toward the text.
@@ -627,11 +655,11 @@ fn hsl(hue: f32, saturation: f32, lightness: f32) -> Color32 {
     Color32::from_rgb(channel(r), channel(g), channel(b))
 }
 
-pub const RADIUS: u8 = 8;
-pub const RADIUS_SMALL: u8 = 4;
+pub const RADIUS: u8 = 10;
+pub const RADIUS_SMALL: u8 = 6;
 pub const FOCUS_STROKE_WIDTH: f32 = 1.0;
-pub const ROW_HEIGHT: f32 = 68.0;
-pub const TOP_BAR_HEIGHT: f32 = 60.0;
+pub const ROW_HEIGHT: f32 = 72.0;
+pub const TOP_BAR_HEIGHT: f32 = 64.0;
 
 pub fn regular(size: f32) -> egui::FontId {
     fastframe_fonts::Weight::Regular.font_id(size)
@@ -902,6 +930,7 @@ fastframe_icons::icons! {
         prefix: "zapfast-icon-",
         directory: "../assets/icons/",
         Archive => "archive",
+        ArchiveFilled => "archive-filled",
         ArrowDown => "arrow-down",
         ArrowLeft => lucide "arrow-left",
         ArrowRight => "arrow-right",
@@ -910,8 +939,14 @@ fastframe_icons::icons! {
         Bell => "bell",
         BellOff => "bell-off",
         Calendar => "calendar",
+        CallMissedSolid => "call-missed-solid",
+        CallVideoIn => "call-video-in",
+        CallVideoOut => "call-video-out",
+        CallVoiceOut => "call-voice-out",
         Camera => "camera",
-        Check => lucide "check",
+        ChatPlus => "chat-plus",
+        ChatsFilled => "chats-filled",
+        Check => "check",
         CheckCheck => "check-check",
         ChevronDown => lucide "chevron-down",
         ChevronLeft => lucide "chevron-left",
@@ -922,13 +957,15 @@ fastframe_icons::icons! {
         CircleCheck => lucide "circle-check",
         CircleDashed => "circle-dashed",
         CircleX => lucide "circle-x",
-        Clock => lucide "clock",
+        Clock => "clock",
         Contact => "contact",
         Copy => lucide "copy",
         Crop => "crop",
         Download => "download",
         Timer => "timer",
+        TitleLogo => "title-logo",
         Ellipsis => lucide "ellipsis",
+        EllipsisVertical => "ellipsis-vertical",
         Eraser => "eraser",
         ExternalLink => lucide "external-link",
         Eye => lucide "eye",
@@ -946,13 +983,14 @@ fastframe_icons::icons! {
         Info => lucide "info",
         Keyboard => "keyboard",
         Link => "link",
-        Lock => lucide "lock",
+        Lock => "lock",
+        LockFilled => "lock-filled",
         LockOpen => "lock-open",
         LogOut => lucide "log-out",
         MapPin => "map-pin",
         Maximize => lucide "maximize-2",
         MessageCircle => "message-circle",
-        Mic => lucide "mic",
+        Mic => "mic",
         MicOff => "mic-off",
         Minimize => lucide "minimize-2",
         Minus => lucide "minus",
@@ -961,17 +999,18 @@ fastframe_icons::icons! {
         Music => "music",
         PanelLeft => lucide "panel-left",
         Paperclip => "paperclip",
-        Pause => lucide "pause",
+        Pause => "pause",
         Pencil => lucide "pencil",
         Phone => "phone",
+        PhoneFilled => "phone-filled",
         PhoneIncoming => "phone-incoming",
         PhoneMissed => "phone-missed",
         PhoneOff => "phone-off",
         PhoneOutgoing => "phone-outgoing",
         PhonePlus => "phone-plus",
-        Pin => lucide "pin",
-        PinOff => lucide "pin-off",
-        Play => lucide "play",
+        Pin => "pin",
+        PinOff => "pin-off",
+        Play => "play",
         Plus => lucide "plus",
         QrCode => "qr-code",
         Redo => "redo-2",
@@ -979,9 +1018,10 @@ fastframe_icons::icons! {
         RotateLeft => "rotate-ccw",
         RotateRight => "rotate-cw",
         Reply => "reply",
-        Search => lucide "search",
+        Search => "search",
         Send => "send",
-        Settings => lucide "settings",
+        Settings => "settings",
+        SettingsFilled => "settings-filled",
         Shield => "shield",
         ShieldOff => "shield-off",
         Smartphone => lucide "smartphone",
@@ -991,20 +1031,24 @@ fastframe_icons::icons! {
         Star => "star",
         StarFill => "star-fill",
         StarOff => "star-off",
+        StatusRing => "status-ring",
+        StatusRingFilled => "status-ring-filled",
         Sticker => "sticker",
+        StickerSmile => "sticker-smile",
         Sun => lucide "sun",
         Tag => "tag",
-        Trash => lucide "trash-2",
+        Trash => "trash-2",
         Undo => "undo-2",
         User => lucide "user",
         UserMinus => "user-minus",
         UserPlus => "user-plus",
-        Users => lucide "users",
+        Users => "users",
+        UsersFilled => "users-filled",
         Video => "video",
         VideoOff => "video-off",
         ViewOnce => "view-once",
-        Volume2 => lucide "volume-2",
-        VolumeX => lucide "volume-x",
+        Volume2 => "volume-2",
+        VolumeX => "volume-x",
         WifiOff => "wifi-off",
         X => lucide "x",
     }
@@ -1066,7 +1110,30 @@ pub fn circle_button(
     icon_color: Color32,
     tooltip: &str,
 ) -> Response {
-    let icon_size = diameter * 0.46;
+    circle_button_sized(
+        ui,
+        icon,
+        diameter,
+        diameter * 0.46,
+        fill,
+        fill_hover,
+        icon_color,
+        tooltip,
+    )
+}
+
+/// Round filled icon button with an explicit icon size.
+#[allow(clippy::too_many_arguments)]
+pub fn circle_button_sized(
+    ui: &mut egui::Ui,
+    icon: Icon,
+    diameter: f32,
+    icon_size: f32,
+    fill: Color32,
+    fill_hover: Color32,
+    icon_color: Color32,
+    tooltip: &str,
+) -> Response {
     let response = ui.add(
         fastframe_ui::Button::icon_only(icon.image(icon_color, icon_size))
             .height(diameter)
